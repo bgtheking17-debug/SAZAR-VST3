@@ -468,4 +468,56 @@ void SazarAudioProcessorEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xffffdf85));
     g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
     g.drawText("GAIN", gainSlider.getX(), gainSlider.getY() - 18, gainSlider.getWidth(), 16, juce::Justification::centred);
-    g.drawText("PAN", panSlider.getX(), panSlider.getY() -
+    g.drawText("PAN", panSlider.getX(), panSlider.getY() - 18, panSlider.getWidth(), 16, juce::Justification::centred);
+    g.drawText("DELAY", delaySlider.getX(), delaySlider.getY() - 18, delaySlider.getWidth(), 16, juce::Justification::centred);
+    g.drawText("REVERB", reverbSlider.getX(), reverbSlider.getY() - 18, reverbSlider.getWidth(), 16, juce::Justification::centred);
+    g.drawText("DISTORTION", distortionSlider.getX(), distortionSlider.getY() - 18, distortionSlider.getWidth(), 16, juce::Justification::centred);
+    g.drawText("CHORUS", chorusSlider.getX(), chorusSlider.getY() - 18, chorusSlider.getWidth(), 16, juce::Justification::centred);
+
+    g.setColour(juce::Colour(0xffffdf85));
+    g.drawText("SLIDE PITCH ORB (-4 to +4 st)",
+               static_cast<int>(slideTrackBounds.getX()),
+               static_cast<int>(slideTrackBounds.getY()) - 18,
+               static_cast<int>(slideTrackBounds.getWidth()), 16, juce::Justification::centred);
+
+    drawPitchSlideOrb(g);
+    drawGoldenKeyboard(g);
+}
+
+void SazarAudioProcessorEditor::resized() {
+    const int w = getWidth();
+    const int h = getHeight();
+    const int margin = 24;
+    const int innerW = w - margin * 2;
+
+    loadAudioButton.setBounds(margin, 66, 130, 32);
+    loadFolderButton.setBounds(margin + 138, 66, 110, 32);
+    loadDrumButton.setBounds(margin + 256, 66, 155, 32);
+    importMidiButton.setBounds(margin + 419, 66, 105, 32);
+    exportMidiButton.setBounds(margin + 532, 66, 105, 32);
+    quarterToneEButton.setBounds(margin + 645, 66, 145, 32);
+    resetTuningButton.setBounds(w - margin - 135, 66, 75, 32);
+    panicButton.setBounds(w - margin - 54, 66, 54, 32);
+
+    const int row2W = (innerW - 24) / 4;
+    voiceCombo.setBounds(margin, 134, row2W, 28);
+    scaleCombo.setBounds(margin + row2W + 8, 134, row2W, 28);
+    rhythmCombo.setBounds(margin + (row2W + 8) * 2, 134, row2W, 28);
+    accompToggleButton.setBounds(margin + (row2W + 8) * 3, 134, row2W, 28);
+
+    sampleBrowserCombo.setBounds(margin, 170, innerW, 26);
+
+    const int fxW = (innerW - 50) / 6;
+    const int fxY = 228;
+    gainSlider.setBounds(margin, fxY, fxW, 68);
+    panSlider.setBounds(margin + (fxW + 10) * 1, fxY, fxW, 68);
+    delaySlider.setBounds(margin + (fxW + 10) * 2, fxY, fxW, 68);
+    reverbSlider.setBounds(margin + (fxW + 10) * 3, fxY, fxW, 68);
+    distortionSlider.setBounds(margin + (fxW + 10) * 4, fxY, fxW, 68);
+    chorusSlider.setBounds(margin + (fxW + 10) * 5, fxY, fxW, 68);
+
+    slideTrackBounds = juce::Rectangle<float>(static_cast<float>(margin), 330.0f, static_cast<float>(innerW), 38.0f);
+    const float kbTop = 384.0f;
+    const float kbH = std::max(120.0f, static_cast<float>(h) - kbTop - 22.0f);
+    keyboardBounds = juce::Rectangle<float>(static_cast<float>(margin), kbTop, static_cast<float>(innerW), kbH);
+}
