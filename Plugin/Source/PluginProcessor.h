@@ -1,16 +1,83 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
-
 #include <array>
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <algorithm>
 
-class SazarAudioProcessor : public juce::AudioProcessor {
+namespace sazar
+{
+    struct SampleZone
+    {
+        std::shared_ptr<std::vector<float>> samples;
+
+        int rootKey = 60;
+        int lowKey = 0;
+        int highKey = 127;
+
+        int lowVelocity = 1;
+        int highVelocity = 127;
+
+        int sampleRate = 44100;
+
+        int loopStart = 0;
+        int loopEnd = 0;
+        bool looping = false;
+
+        bool matches(int key, int velocity) const
+        {
+            return key >= lowKey
+                && key <= highKey
+                && velocity >= lowVelocity
+                && velocity <= highVelocity
+                && samples
+                && !samples->empty();
+        }
+    };
+
+    class SampleZoneEngine
+    {
+    public:
+        void addZone(const SampleZone& zone)
+        {
+            zones.push_back(zone);
+        }
+
+        void clear()
+        {
+            zones.clear();
+        }
+
+        const SampleZone* findZone(int key, int velocity) const
+        {
+            for (const auto& zone : zones)
+            {
+                if (zone.matches(key, velocity))
+                    return &zone;
+            }
+
+            return nullptr;
+        }
+
+        size_t getNumZones() const
+        {
+            return zones.size();
+        }
+
+    private:
+        std::vector<SampleZone> zones;
+    };
+}
+
+class SazarAudioProcessor : public juce::AudioProcessor
+{
 public:
-    enum class OrientalScaleId {
+
+    enum class OrientalScaleId
+    {
         Equal12 = 0,
         Hijaz = 1,
         Nahawand = 2,
@@ -19,7 +86,8 @@ public:
         Rast = 5
     };
 
-    enum class BuiltInVoiceId {
+    enum class BuiltInVoiceId
+    {
         CustomSample = 0,
         Qanun = 1,
         Oud = 2,
@@ -28,7 +96,8 @@ public:
         Baglama = 5
     };
 
-    enum class RhythmStyleId {
+    enum class RhythmStyleId
+    {
         Off = 0,
         Maqsum = 1,
         Saidi = 2,
@@ -58,6 +127,7 @@ public:
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram(int index) override;
+
     const juce::String getProgramName(int index) override;
     void changeProgramName(int index, const juce::String& newName) override;
 
@@ -65,37 +135,100 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     bool loadAudioFile(const juce::File& file);
+
+    bool loadSampleZoneFile(
+        const juce::File& file,
+        int rootKey,
+        int lowKey,
+        int highKey,
+        int lowVelocity,
+        int highVelocity,
+        bool looping,
+        int loopStart,
+        int loopEnd
+    );
+
     bool loadDrumSampleFile(const juce::File& file);
+
     int scanAudioFolder(const juce::File& folder);
-    int scanWavFolder(const juce::File& folder) { return scanAudioFolder(folder); }
+    int scanWavFolder(const juce::File& folder)
+    {
+        return scanAudioFolder(folder);
+    }
+
     bool importMidiFile(const juce::File& file);
     bool exportRhythmToMidiFile(const juce::File& file);
 
-    const juce::Array<juce::File>& getScannedAudioFiles() const noexcept { return scannedAudioFiles; }
-    const juce::Array<juce::File>& getScannedWavFiles() const noexcept { return scannedAudioFiles; }
-    juce::String getCurrentSampleName() const { return currentSampleName; }
-    juce::String getDrumSampleName() const { return drumSampleName; }
-    bool hasLoadedSample() const noexcept { return !customSample.empty(); }
+    const juce::Array<juce::File>& getScannedAudioFiles() const noexcept
+    {
+        return scannedAudioFiles;
+    }
+
+    const juce::Array<juce::File>& getScannedWavFiles() const noexcept
+    {
+        return scannedAudioFiles;
+    }
+
+    juce::String getCurrentSampleName() const
+    {
+        return currentSampleName;
+    }
+
+    juce::String getDrumSampleName() const
+    {
+        return drumSampleName;
+    }
+
+    bool hasLoadedSample() const noexcept
+    {
+        return !customSample.empty() || sampleZoneEngine.getNumZones() > 0;
+    }
 
     void setBuiltInVoice(BuiltInVoiceId voiceId);
-    BuiltInVoiceId getBuiltInVoice() const noexcept { return builtInVoice; }
+
+    BuiltInVoiceId getBuiltInVoice() const noexcept
+    {
+        return builtInVoice;
+    }
 
     void setRhythmStyle(RhythmStyleId style);
-    RhythmStyleId getRhythmStyle() const noexcept { return rhythmStyle; }
+
+    RhythmStyleId getRhythmStyle() const noexcept
+    {
+        return rhythmStyle;
+    }
 
     void setSlidePitchSemitones(float semitones);
-    float getSlidePitchSemitones() const noexcept { return slidePitchSemitones.load(); }
+
+    float getSlidePitchSemitones() const noexcept
+    {
+        return slidePitchSemitones.load();
+    }
 
     void setQuarterToneOffset(int pitchClass0To11, float cents);
     void resetAllQuarterTones();
+
     void applyOrientalScale(OrientalScaleId scaleId);
-    OrientalScaleId getCurrentScaleId() const noexcept { return currentScaleId; }
+
+    OrientalScaleId getCurrentScaleId() const noexcept
+    {
+        return currentScaleId;
+    }
+
     float getNoteClassCents(int pitchClass0To11) const noexcept;
 
-    void setAutoAccompEnabled(bool enabled) noexcept { autoAccompEnabled.store(enabled); }
-    bool isAutoAccompEnabled() const noexcept { return autoAccompEnabled.load(); }
+    void setAutoAccompEnabled(bool enabled) noexcept
+    {
+        autoAccompEnabled.store(enabled);
+    }
+
+    bool isAutoAccompEnabled() const noexcept
+    {
+        return autoAccompEnabled.load();
+    }
 
     void panicAllNotesOff();
+
     void setGain(float newGain);
     void setPan(float newPan);
     void setDelayMix(float newMix);
@@ -105,107 +238,183 @@ public:
 
     void triggerUiNoteOn(int midiNote, int velocity = 110);
     void triggerUiNoteOff(int midiNote);
+
     bool isNoteLit(int midiNote) const noexcept;
 
-    juce::AudioProcessorValueTreeState& getApvts() noexcept { return apvts; }
+    juce::AudioProcessorValueTreeState& getApvts() noexcept
+    {
+        return apvts;
+    }
 
 private:
-    struct SynthVoice {
+
+    struct SynthVoice
+    {
         bool active = false;
         bool releasing = false;
+
         int midiNote = 60;
+
         double phase = 0.0;
         double phase2 = 0.0;
         double samplePos = 0.0;
+
         double env = 0.0;
+
         float velocityGain = 0.25f;
+
         uint64_t age = 0;
+
+        std::shared_ptr<std::vector<float>> zoneSamples;
+
+        int zoneRootKey = 60;
+        int zoneSampleRate = 44100;
+
+        int zoneLoopStart = 0;
+        int zoneLoopEnd = 0;
+
+        bool zoneLooping = false;
     };
 
-    struct MidiEventStep {
+    struct MidiEventStep
+    {
         double timeSec = 0.0;
+
         int midiNote = 60;
         int velocity = 100;
+
         double durationSec = 0.25;
+
         bool triggered = false;
         bool noteOffSent = false;
     };
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
     double getSemitoneOffsetForNote(int midiNote) const noexcept;
-    bool decodeAudioToMonoBuffer(const juce::File& file, std::vector<float>& outSamples, int& outRate);
+
+    bool decodeAudioToMonoBuffer(
+        const juce::File& file,
+        std::vector<float>& outSamples,
+        int& outRate
+    );
+
     void triggerNote(int midiNote, int velocity);
     void releaseNote(int midiNote);
+
     void updateAccompanimentFromHeldNotes();
+
     void stepAt3Accompaniment(size_t numFrames);
     void stepRhythmAndDrum(size_t numFrames);
     void stepImportedMidi(size_t numFrames);
-    void renderAudioAndEffects(size_t numFrames, float gain, float pan, float delayMix,
-                               float reverbMix, float drive, float chorusMix);
+
+    void renderAudioAndEffects(
+        size_t numFrames,
+        float gain,
+        float pan,
+        float delayMix,
+        float reverbMix,
+        float drive,
+        float chorusMix
+    );
 
     juce::AudioProcessorValueTreeState apvts;
+
     std::atomic<float>* gainParam = nullptr;
     std::atomic<float>* panParam = nullptr;
+
     std::atomic<float>* delayMixParam = nullptr;
     std::atomic<float>* reverbMixParam = nullptr;
+
     std::atomic<float>* distortionParam = nullptr;
     std::atomic<float>* chorusMixParam = nullptr;
+
     std::atomic<float>* slidePitchParam = nullptr;
     std::atomic<float>* quarterToneEParam = nullptr;
 
     std::atomic<float> slidePitchSemitones { 0.0f };
+
     BuiltInVoiceId builtInVoice = BuiltInVoiceId::Qanun;
+
     RhythmStyleId rhythmStyle = RhythmStyleId::Off;
+
     OrientalScaleId currentScaleId = OrientalScaleId::Hijaz;
 
     std::array<float, 12> centsPerNote {};
+
+    sazar::SampleZoneEngine sampleZoneEngine;
+
     std::vector<float> customSample;
+
     int customSampleRate = 44100;
+
     juce::String currentSampleName = "Qanun (Built-In)";
+
     juce::Array<juce::File> scannedAudioFiles;
 
     std::vector<float> drumSamples;
+
     int drumSampleRate = 44100;
+
     double drumPlayPos = 0.0;
+
     float drumPlayGain = 0.0f;
+
     juce::String drumSampleName = "None";
 
     std::vector<SynthVoice> voices;
+
     std::vector<float> renderBufferStereo;
 
     std::vector<float> delayBufferL;
     std::vector<float> delayBufferR;
+
     size_t delayWriteIdx = 0;
 
     std::vector<float> chorusBufferL;
     std::vector<float> chorusBufferR;
+
     size_t chorusWriteIdx = 0;
+
     double chorusLfoPhase = 0.0;
 
     std::vector<float> combL;
     std::vector<float> combR;
+
     size_t combIdx = 0;
 
     std::array<std::atomic<int>, 128> activeNoteCounts {};
+
     std::array<bool, 128> heldLeftNotes {};
+
     std::atomic<bool> autoAccompEnabled { false };
 
     int activeChordRoot = -1;
+
     std::array<int, 4> activeChordIntervals { 0, 3, 7, 12 };
+
     int activeChordSize = 0;
+
     int lastAccompBassNote = -1;
+
     std::array<int, 3> lastAccompChordNotes { -1, -1, -1 };
+
     double accompStepPhaseSamples = 0.0;
+
     int accompBeatStep = 0;
 
     double rhythmPhaseSamples = 0.0;
+
     int rhythmStep = 0;
 
     std::vector<MidiEventStep> importedMidiEvents;
+
     double importedMidiClockSec = 0.0;
+
     bool importedMidiPlaying = false;
 
     uint64_t noteAgeCounter = 0;
+
     double currentSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SazarAudioProcessor)
