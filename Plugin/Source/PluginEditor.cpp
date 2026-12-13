@@ -510,7 +510,7 @@ void SazarAudioProcessorEditor::drawPitchSlideOrb(juce::Graphics& g)
 
     g.setColour(juce::Colour(0xffffd166));
 
-    // Correct JUCE overload: Rectangle<float> + thickness
+    // JUCE FIX: drawEllipse expects Rectangle<float> and line thickness.
     g.drawEllipse(
         juce::Rectangle<float>(
             orbX - orbR,
