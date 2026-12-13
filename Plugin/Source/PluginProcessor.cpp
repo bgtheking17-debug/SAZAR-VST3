@@ -1204,12 +1204,13 @@ bool SazarAudioProcessor::loadAudioFile(
 // KORG KSF SAMPLE LOADING
 // ============================================================
 
-bool SazarAudioProcessor::loadKsfFile(
+bool loadKsfFile(
     const juce::File& file,
-    int rootKey,
-    int lowKey,
-    int highKey,
-    bool looping)
+    int rootKey = 60,
+    int lowKey = 0,
+    int highKey = 127,
+    bool looping = true
+);
 {
     if (!file.existsAsFile())
         return false;
