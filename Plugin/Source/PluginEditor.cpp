@@ -48,6 +48,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         addAndMakeVisible(cb);
     };
 
+    // AUDIO FILE BUTTON
     styleButton(loadAudioButton, goldFill, goldBright);
 
     loadAudioButton.onClick = [this]()
@@ -64,7 +65,8 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             juce::FileBrowserComponent::canSelectFiles,
             [this, chooserPtr](const juce::FileChooser& fc)
             {
-                if (fc.getResult().existsAsFile() && audioProcessor.loadAudioFile(fc.getResult()))
+                if (fc.getResult().existsAsFile() &&
+                    audioProcessor.loadAudioFile(fc.getResult()))
                 {
                     voiceCombo.setSelectedId(1, juce::dontSendNotification);
                     repaint();
@@ -74,6 +76,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             });
     };
 
+    // FOLDER BUTTON
     styleButton(loadFolderButton, goldFill, goldBright);
 
     loadFolderButton.onClick = [this]()
@@ -100,6 +103,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             });
     };
 
+    // DRUM SAMPLE BUTTON
     styleButton(loadDrumButton, crimsonFill, goldBright);
 
     loadDrumButton.onClick = [this]()
@@ -116,7 +120,8 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             juce::FileBrowserComponent::canSelectFiles,
             [this, chooserPtr](const juce::FileChooser& fc)
             {
-                if (fc.getResult().existsAsFile() && audioProcessor.loadDrumSampleFile(fc.getResult()))
+                if (fc.getResult().existsAsFile() &&
+                    audioProcessor.loadDrumSampleFile(fc.getResult()))
                 {
                     rhythmCombo.setSelectedId(2, juce::dontSendNotification);
                     repaint();
@@ -126,6 +131,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             });
     };
 
+    // MIDI IMPORT
     styleButton(importMidiButton, goldFill, goldBright);
 
     importMidiButton.onClick = [this]()
@@ -152,6 +158,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             });
     };
 
+    // MIDI EXPORT
     styleButton(exportMidiButton, goldFill, goldBright);
 
     exportMidiButton.onClick = [this]()
@@ -178,6 +185,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
             });
     };
 
+    // QUARTER TONE E
     styleButton(quarterToneEButton, crimsonFill, goldBright);
 
     quarterToneEButton.onClick = [this]()
@@ -187,6 +195,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         repaint();
     };
 
+    // RESET TUNING
     styleButton(resetTuningButton, goldFill, goldBright);
 
     resetTuningButton.onClick = [this]()
@@ -196,6 +205,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         repaint();
     };
 
+    // PANIC
     styleButton(panicButton, crimsonFill, juce::Colour(0xffff5964));
 
     panicButton.onClick = [this]()
@@ -206,6 +216,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         repaint();
     };
 
+    // ACCOMPANIMENT
     styleButton(accompToggleButton, goldFill, goldBright);
     accompToggleButton.setClickingTogglesState(true);
 
@@ -234,6 +245,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         repaint();
     };
 
+    // VOICE SELECTOR
     voiceCombo.addItem("Loaded WAV / MP3", 1);
     voiceCombo.addItem("Qanun (קאנון)", 2);
     voiceCombo.addItem("Oud (עוד)", 3);
@@ -260,6 +272,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
 
     styleCombo(voiceCombo);
 
+    // ORIENTAL SCALE SELECTOR
     scaleCombo.addItem("Equal 12", 1);
     scaleCombo.addItem("Hijaz (חיג'אז)", 2);
     scaleCombo.addItem("Nahawand (נהאוונד)", 3);
@@ -286,6 +299,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
 
     styleCombo(scaleCombo);
 
+    // RHYTHM SELECTOR
     rhythmCombo.addItem("Rhythm: OFF", 1);
     rhythmCombo.addItem("Maqsum (מקסום)", 2);
     rhythmCombo.addItem("Saidi (סעאידי)", 3);
@@ -310,6 +324,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
 
     styleCombo(rhythmCombo);
 
+    // SAMPLE BROWSER
     sampleBrowserCombo.setTextWhenNothingSelected(
         "Scanned WAV / MP3 Library (None)");
 
@@ -329,8 +344,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     styleCombo(sampleBrowserCombo);
     refreshSampleBrowserCombo();
 
-    // SAZAR KEYBOARD MODE SELECTOR
-
+    // KEYBOARD MODE SELECTOR
     keyboardModeCombo.addItem("CLASSIC", 1);
     keyboardModeCombo.addItem("ORIENTAL 2", 2);
     keyboardModeCombo.addItem("COLORFUL", 3);
@@ -361,6 +375,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
         repaint();
     };
 
+    // SLIDERS
     auto styleSlider = [&](juce::Slider& s)
     {
         s.setSliderStyle(juce::Slider::LinearHorizontal);
@@ -381,6 +396,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     styleSlider(distortionSlider);
     styleSlider(chorusSlider);
 
+    // PARAMETER ATTACHMENTS
     auto& st = audioProcessor.getApvts();
 
     gainAttachment = std::make_unique<SliderAttachment>(st, "gain", gainSlider);
@@ -400,9 +416,11 @@ void SazarAudioProcessorEditor::refreshSampleBrowserCombo()
     const auto& files = audioProcessor.getScannedAudioFiles();
 
     for (int i = 0; i < files.size(); ++i)
+    {
         sampleBrowserCombo.addItem(
             files.getReference(i).getFileNameWithoutExtension(),
             i + 1);
+    }
 
     if (!files.isEmpty())
         sampleBrowserCombo.setSelectedId(1, juce::dontSendNotification);
@@ -448,6 +466,7 @@ void SazarAudioProcessorEditor::drawRoyalOrientalBackdrop(juce::Graphics& g)
         static_cast<float>(getWidth()) - 40.0f, 57.0f, 1.0f);
 }
 
+// FIXED PITCH SLIDE ORB
 void SazarAudioProcessorEditor::drawPitchSlideOrb(juce::Graphics& g)
 {
     if (slideTrackBounds.isEmpty())
@@ -483,10 +502,15 @@ void SazarAudioProcessorEditor::drawPitchSlideOrb(juce::Graphics& g)
         juce::Colour(0xffb8142b), orbX + 6.0f, orbY + 6.0f, false);
 
     g.setGradientFill(orbGrad);
-    g.fillEllipse(orbX - orbR, orbY - orbR, orbR * 2.0f, orbR * 2.0f);
+    g.fillEllipse(
+        orbX - orbR,
+        orbY - orbR,
+        orbR * 2.0f,
+        orbR * 2.0f);
 
-    // FIXED: Correct JUCE drawEllipse call
     g.setColour(juce::Colour(0xffffd166));
+
+    // Correct JUCE overload: Rectangle<float> + thickness
     g.drawEllipse(
         juce::Rectangle<float>(
             orbX - orbR,
@@ -515,7 +539,6 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
     const float whiteH = keyboardBounds.getHeight();
 
     // WHITE KEYS
-
     for (int i = 0; i < kNumWhiteKeys; ++i)
     {
         const int note = kWhiteMidiNotes[i];
@@ -578,7 +601,6 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
     }
 
     // BLACK KEYS
-
     const float blackW = whiteW * 0.62f;
     const float blackH = whiteH * 0.62f;
 
