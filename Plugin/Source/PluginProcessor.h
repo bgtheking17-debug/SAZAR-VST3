@@ -1,8 +1,10 @@
+```cpp
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "Engine/SampleZoneEngine.h"
+#include "KorgSetReader.h"
 
 #include <array>
 #include <atomic>
@@ -74,6 +76,8 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
+    // Audio loading
+
     bool loadAudioFile(const juce::File& file);
 
     bool loadSampleZoneFile(
@@ -96,6 +100,49 @@ public:
     {
         return scanAudioFolder(folder);
     }
+
+    // KORG SET support
+
+    bool scanKorgSetFolder(const juce::File& folder)
+    {
+        lastKorgSetScanResult =
+            sazar::korg::KorgSetReader::Scan(folder);
+
+        return lastKorgSetScanResult.success;
+    }
+
+    const sazar::korg::KorgSetScanResult&
+    getLastKorgSetScanResult() const noexcept
+    {
+        return lastKorgSetScanResult;
+    }
+
+    int getKorgPcgCount() const noexcept
+    {
+        return lastKorgSetScanResult.pcgCount;
+    }
+
+    int getKorgPcmCount() const noexcept
+    {
+        return lastKorgSetScanResult.pcmCount;
+    }
+
+    int getKorgMultiSampleCount() const noexcept
+    {
+        return lastKorgSetScanResult.multiSampleCount;
+    }
+
+    int getKorgStyleCount() const noexcept
+    {
+        return lastKorgSetScanResult.styleCount;
+    }
+
+    int getKorgTotalFileCount() const noexcept
+    {
+        return lastKorgSetScanResult.totalFiles();
+    }
+
+    // MIDI
 
     bool importMidiFile(const juce::File& file);
     bool exportRhythmToMidiFile(const juce::File& file);
@@ -283,6 +330,8 @@ private:
 
     std::array<float, 12> centsPerNote {};
 
+    // Sample engine
+
     sazar::SampleZoneEngine sampleZoneEngine;
 
     std::vector<float> customSample;
@@ -292,6 +341,12 @@ private:
     juce::String currentSampleName = "Qanun (Built-In)";
 
     juce::Array<juce::File> scannedAudioFiles;
+
+    // KORG SET scan data
+
+    sazar::korg::KorgSetScanResult lastKorgSetScanResult;
+
+    // Drum engine
 
     std::vector<float> drumSamples;
 
@@ -303,9 +358,13 @@ private:
 
     juce::String drumSampleName = "None";
 
+    // Voices
+
     std::vector<SynthVoice> voices;
 
     std::vector<float> renderBufferStereo;
+
+    // Effects
 
     std::vector<float> delayBufferL;
     std::vector<float> delayBufferR;
@@ -323,6 +382,8 @@ private:
     std::vector<float> combR;
 
     size_t combIdx = 0;
+
+    // MIDI and accompaniment
 
     std::array<std::atomic<int>, 128> activeNoteCounts {};
 
@@ -360,3 +421,4 @@ private:
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SazarAudioProcessor)
 };
+```
