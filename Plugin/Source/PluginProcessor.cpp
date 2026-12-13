@@ -1,3 +1,5 @@
+:::writing-placeholder:::
+```cpp
 #include "PluginProcessor.h"
 #include "KorgKsfReader.h"
 #include "PluginEditor.h"
@@ -293,7 +295,6 @@ void SazarAudioProcessor::triggerNote(
 
     chosen->age = noteAgeCounter;
 
-    // Reset previous sample zone.
     chosen->zoneSamples.reset();
 
     chosen->zoneRootKey = 60;
@@ -304,7 +305,6 @@ void SazarAudioProcessor::triggerNote(
 
     chosen->zoneLooping = false;
 
-    // Find matching zone by note and velocity.
     if (const auto* zone =
         sampleZoneEngine.findZone(midiNote, velocity))
     {
@@ -734,7 +734,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
 
                 case BuiltInVoiceId::CustomSample:
                 {
-                    // First priority: assigned sample zone.
                     if (v.zoneSamples &&
                         !v.zoneSamples->empty())
                     {
@@ -812,8 +811,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
 
                         v.samplePos += step;
                     }
-
-                    // Fallback: original single custom sample.
                     else if (!customSample.empty())
                     {
                         const double step =
@@ -845,7 +842,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
                 v.velocityGain;
         }
 
-        // Drum playback.
         if (drumPlayGain > 0.001f &&
             !drumSamples.empty())
         {
@@ -866,7 +862,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
             }
         }
 
-        // Distortion.
         if (drive > 0.01f)
         {
             const float k = 1.0f + drive * 8.0f;
@@ -879,7 +874,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
         float l = synthSample;
         float r = synthSample;
 
-        // Chorus.
         if (chorusMix > 0.01f &&
             !chorusBufferL.empty())
         {
@@ -925,7 +919,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
                 cR * (chorusMix * 0.65f);
         }
 
-        // Delay.
         if (!delayBufferL.empty())
         {
             const size_t tap = std::min(
@@ -955,7 +948,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
             r += dR * delayMix;
         }
 
-        // Reverb.
         if (!combL.empty())
         {
             const size_t rIdx =
@@ -973,7 +965,6 @@ void SazarAudioProcessor::renderAudioAndEffects(
             r += revR * reverbMix * 0.5f;
         }
 
-        // Pan.
         const float angle =
             (std::clamp(pan, -1.0f, 1.0f) + 1.0f) *
             0.25f * 3.14159265f;
@@ -1205,6 +1196,81 @@ bool SazarAudioProcessor::loadAudioFile(
         file.getFileNameWithoutExtension();
 
     builtInVoice = BuiltInVoiceId::CustomSample;
+
+    return true;
+}
+
+// ============================================================
+// KORG KSF SAMPLE LOADING
+// ============================================================
+
+bool SazarAudioProcessor::loadKsfFile(
+    const juce::File& file,
+    int rootKey,
+    int lowKey,
+    int highKey,
+    bool looping)
+{
+    if (!file.existsAsFile())
+        return false;
+
+    auto result = sazar::korg::KorgKsfReader::Read(file);
+
+    if (!result.success || result.samples.empty())
+        return false;
+
+    sazar::SampleZone zone;
+
+    zone.samples =
+        std::make_shared<std::vector<float>>(
+            std::move(result.samples));
+
+    zone.rootKey =
+        std::clamp(rootKey, 0, 127);
+
+    zone.lowKey =
+        std::clamp(lowKey, 0, 127);
+
+    zone.highKey =
+        std::clamp(highKey, zone.lowKey, 127);
+
+    zone.lowVelocity = 1;
+    zone.highVelocity = 127;
+
+    zone.sampleRate =
+        result.sampleRate > 0
+        ? result.sampleRate
+        : 44100;
+
+    const int sampleCount =
+        static_cast<int>(zone.samples->size());
+
+    if (sampleCount <= 0)
+        return false;
+
+    zone.loopStart =
+        std::clamp(result.loopStart, 0, sampleCount - 1);
+
+    zone.loopEnd =
+        std::clamp(
+            result.loopEnd > 0
+                ? result.loopEnd
+                : sampleCount,
+            zone.loopStart + 1,
+            sampleCount);
+
+    zone.looping =
+        looping &&
+        zone.loopEnd > zone.loopStart;
+
+    sampleZoneEngine.addZone(zone);
+
+    builtInVoice = BuiltInVoiceId::CustomSample;
+
+    currentSampleName =
+        result.sampleName.isNotEmpty()
+        ? result.sampleName
+        : file.getFileNameWithoutExtension();
 
     return true;
 }
