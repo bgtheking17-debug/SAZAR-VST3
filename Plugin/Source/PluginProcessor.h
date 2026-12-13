@@ -1,10 +1,10 @@
-
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "Engine/SampleZoneEngine.h"
 #include "KorgSetReader.h"
+#include "KorgKsfReader.h"
 
 #include <array>
 #include <atomic>
@@ -51,7 +51,6 @@ public:
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -65,7 +64,6 @@ public:
     bool producesMidi() const override;
     bool isMidiEffect() const override;
     double getTailLengthSeconds() const override;
-
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram(int index) override;
@@ -79,6 +77,14 @@ public:
     // Audio loading
 
     bool loadAudioFile(const juce::File& file);
+
+    bool loadKsfFile(
+        const juce::File& file,
+        int rootKey = 60,
+        int lowKey = 0,
+        int highKey = 127,
+        bool looping = true
+    );
 
     bool loadSampleZoneFile(
         const juce::File& file,
@@ -248,7 +254,6 @@ private:
         double samplePos = 0.0;
 
         double env = 0.0;
-
         float velocityGain = 0.25f;
 
         uint64_t age = 0;
@@ -272,7 +277,6 @@ private:
         int velocity = 100;
 
         double durationSec = 0.25;
-
         bool triggered = false;
         bool noteOffSent = false;
     };
@@ -291,7 +295,6 @@ private:
     void releaseNote(int midiNote);
 
     void updateAccompanimentFromHeldNotes();
-
     void stepAt3Accompaniment(size_t numFrames);
     void stepRhythmAndDrum(size_t numFrames);
     void stepImportedMidi(size_t numFrames);
@@ -310,7 +313,6 @@ private:
 
     std::atomic<float>* gainParam = nullptr;
     std::atomic<float>* panParam = nullptr;
-
     std::atomic<float>* delayMixParam = nullptr;
     std::atomic<float>* reverbMixParam = nullptr;
 
@@ -325,7 +327,6 @@ private:
     BuiltInVoiceId builtInVoice = BuiltInVoiceId::Qanun;
 
     RhythmStyleId rhythmStyle = RhythmStyleId::Off;
-
     OrientalScaleId currentScaleId = OrientalScaleId::Hijaz;
 
     std::array<float, 12> centsPerNote {};
@@ -349,7 +350,6 @@ private:
     // Drum engine
 
     std::vector<float> drumSamples;
-
     int drumSampleRate = 44100;
 
     double drumPlayPos = 0.0;
@@ -421,4 +421,3 @@ private:
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SazarAudioProcessor)
 };
-
