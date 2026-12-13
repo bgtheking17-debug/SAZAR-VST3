@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <vector>
 #include <string>
-#include <memory>
 #include <algorithm>
 
 namespace sazar
@@ -13,51 +12,45 @@ namespace sazar
 namespace korg
 {
 
-struct KorgBinaryChunk
+struct KorgKmpZone
 {
-    juce::String id;
-    uint32_t size = 0;
-    int64_t dataOffset = 0;
+    int sampleIndex = -1;
+
+    int originalKey = 60;
+    int lowKey = 0;
+    int highKey = 127;
+
+    int tune = 0;
+    int level = 0;
+
+    std::string sampleFile;
 };
 
-struct KorgMultiSampleReadResult
+struct KorgKmpData
 {
-    bool success = false;
-    juce::String error;
+    bool valid = false;
 
-    juce::String fileName;
+    std::string name;
 
-    int64_t fileSize = 0;
+    int sampleCount = 0;
+    int attributes = 0;
 
-    std::vector<KorgBinaryChunk> chunks;
+    std::vector<KorgKmpZone> zones;
 
-    int getChunkCount() const
-    {
-        return static_cast<int>(chunks.size());
-    }
+    std::string error;
 };
 
 class KorgMultiSampleReader
 {
 public:
 
-    static KorgMultiSampleReadResult Read(
-        const juce::File& file)
+    static KorgKmpData Read(const juce::File& file)
     {
-        KorgMultiSampleReadResult result;
+        KorgKmpData result;
 
         if (!file.existsAsFile())
         {
-            result.error = "MultiSample file does not exist.";
-            return result;
-        }
-
-        result.fileName = file.getFileName();
-        result.fileSize = file.getSize();
-
-        if (result.fileSize < 8)
-        {
-            result.error = "File is too small.";
+            result.error = "KMP file does not exist.";
             return result;
         }
 
@@ -65,87 +58,249 @@ public:
 
         if (!stream.openedOk())
         {
-            result.error = "Cannot open MultiSample file.";
+            result.error = "Cannot open KMP file.";
             return result;
         }
 
-        while (!stream.isExhausted())
+        const int64_t fileSize = file.getSize();
+
+        if (fileSize < 26)
         {
-            const int64_t headerOffset = stream.getPosition();
+            result.error = "KMP file is too small.";
+            return result;
+        }
 
-            if (result.fileSize - headerOffset < 8)
+        bool foundMSP = false;
+        bool foundRLP = false;
+
+        while (stream.getPosition() + 8 <= fileSize)
+        {
+            char id[5] = {};
+
+            if (stream.read(id, 4) != 4)
                 break;
 
-            char idBytes[4] = {};
+            uint32_t chunkSize = 0;
 
-            if (stream.read(idBytes, 4) != 4)
-                break;
-
-            const uint32_t chunkSize =
-                readBigEndian32(stream);
-
-            const int64_t dataOffset =
-                stream.getPosition();
-
-            if (chunkSize >
-                static_cast<uint64_t>(
-                    result.fileSize - dataOffset))
+            if (!readBE32(stream, chunkSize))
             {
-                result.error =
-                    "Chunk size exceeds file boundaries.";
-
+                result.error = "Cannot read chunk size.";
                 return result;
             }
 
-            KorgBinaryChunk chunk;
+            const int64_t dataOffset = stream.getPosition();
 
-            chunk.id = juce::String::fromUTF8(
-                idBytes, 4);
+            if (chunkSize >
+                static_cast<uint64_t>(fileSize - dataOffset))
+            {
+                result.error = "Invalid KMP chunk size.";
+                return result;
+            }
 
-            chunk.size = chunkSize;
-            chunk.dataOffset = dataOffset;
+            const std::string chunkId(id, 4);
 
-            result.chunks.push_back(chunk);
+            if (chunkId == "MSP1")
+            {
+                if (chunkSize != 18)
+                {
+                    result.error = "Invalid MSP1 chunk.";
+                    return result;
+                }
+
+                char name[17] = {};
+
+                if (stream.read(name, 16) != 16)
+                {
+                    result.error = "Cannot read multisample name.";
+                    return result;
+                }
+
+                result.name.assign(name, 16);
+
+                while (!result.name.empty() &&
+                       (result.name.back() == '\0' ||
+                        result.name.back() == ' '))
+                {
+                    result.name.pop_back();
+                }
+
+                uint8_t count = 0;
+                uint8_t attributes = 0;
+
+                if (!readU8(stream, count) ||
+                    !readU8(stream, attributes))
+                {
+                    result.error = "Invalid MSP1 parameters.";
+                    return result;
+                }
+
+                result.sampleCount = count;
+                result.attributes = attributes;
+
+                foundMSP = true;
+            }
+            else if (chunkId == "RLP1")
+            {
+                if (!foundMSP)
+                {
+                    result.error = "RLP1 found before MSP1.";
+                    return result;
+                }
+
+                if (chunkSize !=
+                    static_cast<uint32_t>(
+                        result.sampleCount * 18))
+                {
+                    result.error = "Invalid RLP1 chunk size.";
+                    return result;
+                }
+
+                int previousTopKey = -1;
+
+                for (int i = 0;
+                     i < result.sampleCount;
+                     ++i)
+                {
+                    KorgKmpZone zone;
+
+                    uint8_t originalKey = 0;
+                    uint8_t topKey = 0;
+                    uint8_t tune = 0;
+                    uint8_t level = 0;
+                    uint8_t pan = 0;
+                    uint8_t filter = 0;
+
+                    if (!readU8(stream, originalKey) ||
+                        !readU8(stream, topKey) ||
+                        !readU8(stream, tune) ||
+                        !readU8(stream, level) ||
+                        !readU8(stream, pan) ||
+                        !readU8(stream, filter))
+                    {
+                        result.error = "Cannot read KMP zone.";
+                        return result;
+                    }
+
+                    char sampleName[13] = {};
+
+                    if (stream.read(sampleName, 12) != 12)
+                    {
+                        result.error = "Cannot read KSF filename.";
+                        return result;
+                    }
+
+                    zone.sampleIndex = i;
+
+                    zone.originalKey =
+                        originalKey & 0x7F;
+
+                    zone.lowKey =
+                        previousTopKey + 1;
+
+                    zone.highKey =
+                        std::clamp(
+                            static_cast<int>(topKey),
+                            0,
+                            127
+                        );
+
+                    zone.tune =
+                        static_cast<int8_t>(tune);
+
+                    zone.level =
+                        static_cast<int8_t>(level);
+
+                    zone.sampleFile.assign(
+                        sampleName,
+                        12
+                    );
+
+                    while (!zone.sampleFile.empty() &&
+                           (zone.sampleFile.back() == '\0' ||
+                            zone.sampleFile.back() == ' '))
+                    {
+                        zone.sampleFile.pop_back();
+                    }
+
+                    if (zone.highKey < zone.lowKey)
+                    {
+                        result.error = "Invalid KMP key range.";
+                        return result;
+                    }
+
+                    previousTopKey = zone.highKey;
+
+                    result.zones.push_back(zone);
+                }
+
+                foundRLP = true;
+            }
 
             if (!stream.setPosition(
                 dataOffset + chunkSize))
             {
-                result.error =
-                    "Cannot seek to next chunk.";
-
+                result.error = "Cannot seek to next chunk.";
                 return result;
             }
         }
 
-        result.success = !result.chunks.empty();
+        if (!foundMSP)
+        {
+            result.error = "MSP1 chunk not found.";
+            return result;
+        }
 
-        if (!result.success)
-            result.error = "No readable chunks found.";
+        if (!foundRLP)
+        {
+            result.error = "RLP1 chunk not found.";
+            return result;
+        }
+
+        result.valid =
+            result.sampleCount > 0 &&
+            result.zones.size() ==
+                static_cast<size_t>(result.sampleCount);
+
+        if (!result.valid)
+            result.error = "Invalid KMP multisample.";
 
         return result;
     }
 
 private:
 
-    static uint32_t readBigEndian32(
-        juce::InputStream& stream)
+    static bool readU8(
+        juce::InputStream& stream,
+        uint8_t& value)
     {
-        const uint32_t b0 =
-            static_cast<uint8_t>(stream.readByte());
+        const int byte = stream.readByte();
 
-        const uint32_t b1 =
-            static_cast<uint8_t>(stream.readByte());
+        if (byte < 0)
+            return false;
 
-        const uint32_t b2 =
-            static_cast<uint8_t>(stream.readByte());
+        value = static_cast<uint8_t>(byte);
+        return true;
+    }
 
-        const uint32_t b3 =
-            static_cast<uint8_t>(stream.readByte());
+    static bool readBE32(
+        juce::InputStream& stream,
+        uint32_t& value)
+    {
+        uint8_t a, b, c, d;
 
-        return (b0 << 24)
-             | (b1 << 16)
-             | (b2 << 8)
-             | b3;
+        if (!readU8(stream, a) ||
+            !readU8(stream, b) ||
+            !readU8(stream, c) ||
+            !readU8(stream, d))
+            return false;
+
+        value =
+            (static_cast<uint32_t>(a) << 24) |
+            (static_cast<uint32_t>(b) << 16) |
+            (static_cast<uint32_t>(c) << 8) |
+            static_cast<uint32_t>(d);
+
+        return true;
     }
 };
 
