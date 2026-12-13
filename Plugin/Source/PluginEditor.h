@@ -5,7 +5,8 @@
 #include <memory>
 
 class SazarAudioProcessorEditor : public juce::AudioProcessorEditor,
-                                  private juce::Timer {
+                                  private juce::Timer
+{
 public:
     explicit SazarAudioProcessorEditor(SazarAudioProcessor&);
     ~SazarAudioProcessorEditor() override = default;
@@ -18,12 +19,15 @@ public:
     void mouseUp(const juce::MouseEvent&) override;
 
 private:
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using SliderAttachment =
+        juce::AudioProcessorValueTreeState::SliderAttachment;
 
     void timerCallback() override;
     void refreshSampleBrowserCombo();
+
     int hitTestKeyboard(juce::Point<float> pos) const;
     void updateSlideFromPoint(juce::Point<float> pos);
+
     void drawRoyalOrientalBackdrop(juce::Graphics& g);
     void drawPitchSlideOrb(juce::Graphics& g);
     void drawGoldenKeyboard(juce::Graphics& g);
@@ -45,6 +49,10 @@ private:
     juce::ComboBox rhythmCombo;
     juce::ComboBox sampleBrowserCombo;
 
+    // SAZAR Keyboard Modes
+    juce::ComboBox keyboardModeCombo;
+    int keyboardMode = 0;
+
     juce::Slider gainSlider;
     juce::Slider panSlider;
     juce::Slider delaySlider;
@@ -63,8 +71,10 @@ private:
 
     juce::Rectangle<float> slideTrackBounds;
     juce::Rectangle<float> keyboardBounds;
+
     bool draggingSlideOrb = false;
     int pressedUiNote = -1;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SazarAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
+        SazarAudioProcessorEditor)
 };
