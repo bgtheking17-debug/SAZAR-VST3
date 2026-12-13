@@ -1,76 +1,16 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+
+#include "Engine/SampleZoneEngine.h"
+
 #include <array>
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
 #include <algorithm>
-
-namespace sazar
-{
-    struct SampleZone
-    {
-        std::shared_ptr<std::vector<float>> samples;
-
-        int rootKey = 60;
-        int lowKey = 0;
-        int highKey = 127;
-
-        int lowVelocity = 1;
-        int highVelocity = 127;
-
-        int sampleRate = 44100;
-
-        int loopStart = 0;
-        int loopEnd = 0;
-        bool looping = false;
-
-        bool matches(int key, int velocity) const
-        {
-            return key >= lowKey
-                && key <= highKey
-                && velocity >= lowVelocity
-                && velocity <= highVelocity
-                && samples
-                && !samples->empty();
-        }
-    };
-
-    class SampleZoneEngine
-    {
-    public:
-        void addZone(const SampleZone& zone)
-        {
-            zones.push_back(zone);
-        }
-
-        void clear()
-        {
-            zones.clear();
-        }
-
-        const SampleZone* findZone(int key, int velocity) const
-        {
-            for (const auto& zone : zones)
-            {
-                if (zone.matches(key, velocity))
-                    return &zone;
-            }
-
-            return nullptr;
-        }
-
-        size_t getNumZones() const
-        {
-            return zones.size();
-        }
-
-    private:
-        std::vector<SampleZone> zones;
-    };
-}
+#include <cstddef>
 
 class SazarAudioProcessor : public juce::AudioProcessor
 {
@@ -151,6 +91,7 @@ public:
     bool loadDrumSampleFile(const juce::File& file);
 
     int scanAudioFolder(const juce::File& folder);
+
     int scanWavFolder(const juce::File& folder)
     {
         return scanAudioFolder(folder);
