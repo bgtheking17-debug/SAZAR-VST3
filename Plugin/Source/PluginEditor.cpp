@@ -49,6 +49,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(loadAudioButton, goldFill, goldBright);
+
     loadAudioButton.onClick = [this]()
     {
         activeFileChooser = std::make_shared<juce::FileChooser>(
@@ -74,6 +75,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(loadFolderButton, goldFill, goldBright);
+
     loadFolderButton.onClick = [this]()
     {
         activeFileChooser = std::make_shared<juce::FileChooser>(
@@ -99,6 +101,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(loadDrumButton, crimsonFill, goldBright);
+
     loadDrumButton.onClick = [this]()
     {
         activeFileChooser = std::make_shared<juce::FileChooser>(
@@ -124,6 +127,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(importMidiButton, goldFill, goldBright);
+
     importMidiButton.onClick = [this]()
     {
         activeFileChooser = std::make_shared<juce::FileChooser>(
@@ -149,6 +153,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(exportMidiButton, goldFill, goldBright);
+
     exportMidiButton.onClick = [this]()
     {
         activeFileChooser = std::make_shared<juce::FileChooser>(
@@ -174,6 +179,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(quarterToneEButton, crimsonFill, goldBright);
+
     quarterToneEButton.onClick = [this]()
     {
         const float cur = audioProcessor.getNoteClassCents(4);
@@ -182,6 +188,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(resetTuningButton, goldFill, goldBright);
+
     resetTuningButton.onClick = [this]()
     {
         audioProcessor.resetAllQuarterTones();
@@ -190,6 +197,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     };
 
     styleButton(panicButton, crimsonFill, juce::Colour(0xffff5964));
+
     panicButton.onClick = [this]()
     {
         audioProcessor.panicAllNotesOff();
@@ -200,6 +208,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
 
     styleButton(accompToggleButton, goldFill, goldBright);
     accompToggleButton.setClickingTogglesState(true);
+
     accompToggleButton.setToggleState(
         audioProcessor.isAutoAccompEnabled(),
         juce::dontSendNotification);
@@ -321,6 +330,7 @@ SazarAudioProcessorEditor::SazarAudioProcessorEditor(SazarAudioProcessor& p)
     refreshSampleBrowserCombo();
 
     // SAZAR KEYBOARD MODE SELECTOR
+
     keyboardModeCombo.addItem("CLASSIC", 1);
     keyboardModeCombo.addItem("ORIENTAL 2", 2);
     keyboardModeCombo.addItem("COLORFUL", 3);
@@ -475,8 +485,15 @@ void SazarAudioProcessorEditor::drawPitchSlideOrb(juce::Graphics& g)
     g.setGradientFill(orbGrad);
     g.fillEllipse(orbX - orbR, orbY - orbR, orbR * 2.0f, orbR * 2.0f);
 
+    // FIXED: Correct JUCE drawEllipse call
     g.setColour(juce::Colour(0xffffd166));
-    g.drawEllipse(orbX - orbR, orbY - orbR, orbR * 2.0f, orbR * 2.0f);
+    g.drawEllipse(
+        juce::Rectangle<float>(
+            orbX - orbR,
+            orbY - orbR,
+            orbR * 2.0f,
+            orbR * 2.0f),
+        1.5f);
 }
 
 void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
@@ -485,7 +502,6 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
         return;
 
     const auto gold = juce::Colour(0xffe5b84b);
-    const auto red = juce::Colour(0xffb51e35);
 
     g.setColour(juce::Colour(0xff140609));
     g.fillRoundedRectangle(keyboardBounds.expanded(4.0f), 8.0f);
@@ -499,6 +515,7 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
     const float whiteH = keyboardBounds.getHeight();
 
     // WHITE KEYS
+
     for (int i = 0; i < kNumWhiteKeys; ++i)
     {
         const int note = kWhiteMidiNotes[i];
@@ -515,13 +532,11 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
 
         if (keyboardMode == 1)
         {
-            // ORIENTAL 2
             topCol = lit ? juce::Colour(0xffff5265) : juce::Colour(0xff8f1829);
             botCol = lit ? juce::Colour(0xffd90028) : juce::Colour(0xff390812);
         }
         else if (keyboardMode == 2)
         {
-            // COLORFUL
             const juce::Colour colors[] =
             {
                 juce::Colour(0xffff4055),
@@ -538,7 +553,6 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
         }
         else
         {
-            // CLASSIC
             topCol = lit ? juce::Colour(0xfffff0a6) : juce::Colour(0xfffaf3e3);
             botCol = lit ? juce::Colour(0xffd49b1a) : juce::Colour(0xffe4cfa9);
         }
@@ -564,6 +578,7 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
     }
 
     // BLACK KEYS
+
     const float blackW = whiteW * 0.62f;
     const float blackH = whiteH * 0.62f;
 
@@ -591,13 +606,11 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
 
             if (keyboardMode == 1)
             {
-                // ORIENTAL 2
                 blackTop = lit ? juce::Colour(0xffff7180) : juce::Colour(0xff650d1b);
                 blackBottom = lit ? juce::Colour(0xffd90028) : juce::Colour(0xff180308);
             }
             else if (keyboardMode == 2)
             {
-                // COLORFUL
                 const juce::Colour colors[] =
                 {
                     juce::Colour(0xffff4055),
@@ -614,7 +627,6 @@ void SazarAudioProcessorEditor::drawGoldenKeyboard(juce::Graphics& g)
             }
             else
             {
-                // CLASSIC
                 blackTop = lit ? juce::Colour(0xffffd166) : juce::Colour(0xff270d12);
                 blackBottom = lit ? juce::Colour(0xffa86a00) : juce::Colour(0xff0b0305);
             }
