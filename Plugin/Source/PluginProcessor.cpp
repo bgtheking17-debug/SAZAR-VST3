@@ -1,5 +1,4 @@
-:::writing-placeholder:::
-```cpp
+
 #include "PluginProcessor.h"
 #include "KorgKsfReader.h"
 #include "PluginEditor.h"
