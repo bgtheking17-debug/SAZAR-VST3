@@ -1,25 +1,26 @@
 name: Build SAZAR VST3
 
 on:
-  push:
-    branches: [ "**" ]
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
-  build-windows-vst3:
+  build:
     runs-on: windows-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: cmake -B build
+      - name: Configure
+        run: cmake -S . -B build -A x64
 
-      - name: Build SAZAR_VST3
-        run: cmake --build build --config Release --target SAZAR_VST3
+      - name: Build
+        run: cmake --build build --config Release --parallel
 
-      - name: Upload SAZAR VST3 Artifact
+      - name: Upload VST3
         uses: actions/upload-artifact@v4
         with:
-          name: SAZAR-VST3-Windows-x64
+          name: SAZAR-VST3
           path: build/Plugin/SAZAR_artefacts/Release/VST3/SAZAR.vst3
